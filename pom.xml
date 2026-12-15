@@ -25,7 +25,7 @@
         <flyway.version>13.14.0</flyway.version>
         <slf4j.version>2.0.13</slf4j.version>
         <postgres.version>42.7.8</postgres.version>
-        <hibernate.version>5.3.7.Final</hibernate.version>
+        <hibernate.version>6.4.10.Final</hibernate.version>
         <hibernate.hypersistence.version>3.9.0</hibernate.hypersistence.version>
     </properties>
 
