@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: referral-friends-postgres
+    environment:
+      POSTGRES_DB: referrals
+      POSTGRES_USER: referrals
+      POSTGRES_PASSWORD: referrals
+    ports:
+      - "5432:5432"
+    volumes:
+      - referrals_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U referrals -d referrals"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  referrals_pgdata:

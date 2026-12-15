@@ -1,21 +1,50 @@
 # Referral & Friends Service
 
-Автономный REST backend на Java 17 без Spring Boot и других комплексных серверных фреймворков. Используются JDK `HttpServer`, JDBC, SQLite и Jackson.
+Автономный REST backend на Java 17 без Spring Boot и других комплексных серверных фреймворков. Используются JDK `HttpServer`, JDBC, PostgreSQL и Jackson.
 
 ## Требования
 
 - JDK 17+
 - Maven 3.8+
+- Docker и Docker Compose (для быстрого запуска PostgreSQL) либо установленный PostgreSQL 14+
 - Интернет при первой сборке Maven (для загрузки зависимостей)
 
-## Запуск
+## Быстрый запуск PostgreSQL через Docker Compose
+
+Из корня проекта выполните:
+
+```bash
+docker compose up -d postgres
+```
+
+Контейнер создаёт БД `referrals`, пользователя `referrals` и пароль `referrals`. Данные сохраняются в Docker volume `referrals_pgdata`.
+
+Для интеграционных тестов один раз создайте отдельную базу:
+
+```bash
+docker exec referral-friends-postgres createdb -U referrals referrals_test
+```
+
+## Запуск приложения
 
 ```bash
 mvn clean test
 mvn exec:java
 ```
 
-По умолчанию сервер доступен на `http://localhost:8080`, база создаётся в файле `referrals.db` в рабочей директории. Порт и JDBC URL можно переопределить переменными окружения `PORT` и `DB_URL`.
+По умолчанию приложение подключается к `jdbc:postgresql://localhost:5432/referrals` с пользователем и паролем `referrals`.
+Параметры можно переопределить переменными окружения:
+
+- `PORT` — порт HTTP-сервера (по умолчанию `8080`);
+- `DB_URL` — JDBC URL PostgreSQL;
+- `DB_USER` — пользователь БД;
+- `DB_PASSWORD` — пароль БД.
+
+Пример подключения к другой БД:
+
+```bash
+DB_URL=jdbc:postgresql://localhost:5432/my_referrals DB_USER=my_user DB_PASSWORD=my_password mvn exec:java
+```
 
 Проверка доступности:
 
@@ -27,10 +56,11 @@ curl http://localhost:8080/health
 
 ```text
 src/main/java/com/example/referrals/Main.java  # HTTP-сервер, маршрутизация, бизнес-операции и JDBC
-src/main/resources/schema.sql                  # схема БД (также создаётся при старте)
+src/main/resources/schema.sql                  # схема PostgreSQL (также создаётся при старте)
 src/main/resources/seed.sql                    # необязательные U1–U5 для демонстрации
-src/test/java/.../ApiIntegrationTest.java      # интеграционные HTTP-тесты
+src/test/java/.../ApiIntegrationTest.java      # интеграционные HTTP-тесты PostgreSQL
 pom.xml                                         # зависимости и сборка
+ docker-compose.yml                             # локальный PostgreSQL 16
 ```
 
 Логика разделена на HTTP-уровень, операции бизнес-логики и SQL-доступ. Для компактности учебного проекта они размещены в одном исходном файле; при расширении их целесообразно разнести по пакетам `api`, `service`, `repository`, `domain`.
@@ -63,8 +93,6 @@ curl -i -X POST http://localhost:8080/api/users \
   -d '{"login":"alice"}'
 ```
 
-Ответ содержит `id`, `login`, `referralCode`, `inviterId` (для регистрации без приглашения — `null`). Реферальный код всегда состоит из восьми заглавных латинских букв или цифр.
-
 Регистрация по коду:
 
 ```bash
@@ -73,7 +101,7 @@ curl -i -X POST http://localhost:8080/api/users \
   -d '{"login":"bob","referralCode":"КОД_ПРИГЛАСИВШЕГО"}'
 ```
 
-Получить код и приглашённых (подставьте ID пользователя):
+Получить код и приглашённых:
 
 ```bash
 curl -H 'X-User-Id: 1' http://localhost:8080/api/users/me/referral-code
@@ -112,7 +140,6 @@ curl -i -X DELETE -H 'X-User-Id: 1' http://localhost:8080/api/friends/2
 - Принять/отклонить может только получатель, отменить — только отправитель. Повтор того же решения идемпотентен; противоположное решение запрещено (`409`).
 - Дружба хранится единой нормализованной парой `(user_low,user_high)`, поэтому отображается обоим пользователям. Удаление повторно также возвращает `204`.
 - История приглашений не зависит от дружбы и сохраняется после удаления друга.
-- Внешние ID пользователей — целые числа SQLite. В демонстрационных сценариях создавайте пользователей через API и используйте возвращённые ID; фиксированные `U1`…`U5` не зашиты в базу.
 
 ## HTTP-коды
 
@@ -120,18 +147,44 @@ curl -i -X DELETE -H 'X-User-Id: 1' http://localhost:8080/api/friends/2
 
 Ошибки возвращаются в формате `{"error":"описание"}`.
 
-## SQL-модель
+## SQL-модель и демонстрационные данные
 
-Схема автоматически создаётся при старте. Для ручной подготовки демонстрационных пользователей U1–U5 выполните `schema.sql`, затем `seed.sql` через SQLite CLI на пустой базе (не запускайте seed повторно).
+Схема PostgreSQL автоматически создаётся при старте. Для ручного создания таблиц выполните `src/main/resources/schema.sql` в базе `referrals`. Для добавления демонстрационных пользователей U1–U5 выполните `seed.sql` только на пустой БД:
 
-- `users`: уникальные `login` и `referral_code`.
+```bash
+psql -h localhost -U referrals -d referrals -f src/main/resources/seed.sql
+```
+
+`seed.sql` явно задаёт ID 1–5 и синхронизирует identity sequence, чтобы следующие регистрации получили новые ID.
+
+- `users`: уникальные `login` (через уникальный индекс по `LOWER(login)`) и `referral_code`.
 - `referrals`: один пригласивший на приглашённого; `invited_user_id` — первичный ключ.
 - `friend_requests`: сохраняет историю заявок и статусы `pending`, `accepted`, `rejected`, `cancelled`.
 - `friendships`: одна запись на пару друзей с `user_low < user_high` и составным первичным ключом.
 
 ## Тестирование
 
-`mvn test` запускает интеграционные тесты на временной SQLite-базе и проверяет регистрацию, реферальную связь, заявку, принятие, двустороннюю дружбу, удаление и основные ошибки.
+Тесты используют отдельную PostgreSQL-базу `referrals_test` и очищают её таблицы перед запуском. Создайте её один раз. Если PostgreSQL запущен через Docker Compose, выполните:
+
+```bash
+docker exec referral-friends-postgres createdb -U referrals referrals_test
+```
+
+Либо используйте установленную утилиту `createdb`:
+
+```bash
+createdb -h localhost -U referrals referrals_test
+```
+
+Параметры тестовой БД можно задать переменными `TEST_DB_URL`, `TEST_DB_USER`, `TEST_DB_PASSWORD`. По умолчанию используются `jdbc:postgresql://localhost:5432/referrals_test`, пользователь `referrals` и пароль `referrals`.
+
+После запуска PostgreSQL выполните:
+
+```bash
+mvn test
+```
+
+Тесты проверяют регистрацию, реферальную связь, заявку, принятие, двустороннюю дружбу, удаление и основные ошибки.
 
 ## План развития
 
