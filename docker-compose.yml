@@ -1,15 +1,36 @@
 services:
+  referralfriendsservice:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: referral-friends-service_java
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_URL=jdbc:postgresql://postgres:5432/referrals
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - JWT_KEY=secretsecretsecretsecretsecretsecret
+    networks:
+      - hackathon_network
+    depends_on:
+      - postgres
+
   postgres:
     image: postgres:16-alpine
     container_name: referral-friends-postgres
+    restart: unless-stopped
     environment:
       POSTGRES_DB: referrals
-      POSTGRES_USER: referrals
-      POSTGRES_PASSWORD: referrals
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
     ports:
       - "5432:5432"
     volumes:
       - referrals_pgdata:/var/lib/postgresql/data
+    networks:
+      - hackathon_network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U referrals -d referrals"]
       interval: 5s
@@ -18,3 +39,7 @@ services:
 
 volumes:
   referrals_pgdata:
+
+networks:
+  hackathon_network:
+    driver: bridge
