@@ -1,21 +1,21 @@
 services:
-  referralfriendsservice:
+  app:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: referral-friends-service_java
-    restart: unless-stopped
+    container_name: referral-friends-app
+    environment:
+      PORT: 8080
+      DB_URL: jdbc:postgresql://postgres:5432/referrals
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      HIBERNATE_DDL: update
     ports:
       - "8080:8080"
-    environment:
-      - DB_URL=jdbc:postgresql://postgres:5432/referrals
-      - DB_USER=postgres
-      - DB_PASSWORD=postgres
-      - JWT_KEY=secretsecretsecretsecretsecretsecret
-    networks:
-      - hackathon_network
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
 
   postgres:
     image: postgres:16-alpine

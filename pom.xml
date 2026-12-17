@@ -16,17 +16,17 @@
         <java.version>17</java.version>
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <junit.version>5.10.2</junit.version>
-        <lombok.version>1.18.46</lombok.version>
-        <javalin.version>6.1.3</javalin.version>
-        <jwt.version>0.12.6</jwt.version>
-        <jackson.version>3.3.0</jackson.version>
+        <junit.version>6.1.3</junit.version>
+        <lombok.version>1.18.48</lombok.version>
+        <javalin.version>7.3.0</javalin.version>
+        <jwt.version>0.13.0</jwt.version>
+        <jackson.version>3.3.1</jackson.version>
         <jsr.version>3.0.0-rc2</jsr.version>
         <flyway.version>13.14.0</flyway.version>
-        <slf4j.version>2.0.13</slf4j.version>
-        <postgres.version>42.7.8</postgres.version>
-        <hibernate.version>6.4.10.Final</hibernate.version>
-        <hibernate.hypersistence.version>3.9.0</hibernate.hypersistence.version>
+        <slf4j.version>2.0.20</slf4j.version>
+        <postgres.version>42.7.15</postgres.version>
+        <hibernate.version>7.4.18.Final</hibernate.version>
+        <hibernate.hypersistence.version>3.16.1</hibernate.hypersistence.version>
     </properties>
 
     <dependencies>
@@ -59,26 +59,28 @@
             <version>${postgres.version}</version>
             <scope>runtime</scope>
         </dependency>
+
         <dependency>
             <groupId>org.hibernate.orm</groupId>
             <artifactId>hibernate-core</artifactId>
             <version>${hibernate.version}</version>
         </dependency>
-        <dependency>
-            <groupId>javax.xml.bind</groupId>
-            <artifactId>jaxb-api</artifactId>
-            <version>2.3.1</version>
-        </dependency>
+
+        <!-- Maven -->
         <dependency>
             <groupId>jakarta.xml.bind</groupId>
             <artifactId>jakarta.xml.bind-api</artifactId>
-            <version>2.3.2</version>
+            <version>4.0.1</version>
         </dependency>
+
+        <!-- Реализация (runtime) -->
         <dependency>
             <groupId>org.glassfish.jaxb</groupId>
             <artifactId>jaxb-runtime</artifactId>
-            <version>2.3.2</version>
+            <version>4.0.1</version>
         </dependency>
+
+
 
         <dependency>
             <groupId>io.hypersistence</groupId>
@@ -129,11 +131,12 @@
         </dependency>
 
         <dependency>
-            <groupId>junit</groupId>
-            <artifactId>junit</artifactId>
-            <version>3.8.1</version>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
             <scope>test</scope>
         </dependency>
+
     </dependencies>
 
 
