@@ -1,6 +1,6 @@
 package ru.mephi.team5;
 
-import com.example.referrals.entity.*;
+import ru.mephi.team5.entity.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;

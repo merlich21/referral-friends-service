@@ -18,7 +18,7 @@ public final class HibernateUtil {
         c.setProperty("hibernate.connection.password", setting("DB_PASSWORD", "postgres"));
         c.setProperty("hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect");
         c.setProperty("hibernate.hbm2ddl.auto", setting("HIBERNATE_DDL", "update"));
-        c.setProperty("hibernate.show_sql", setting("HIBERNATE_SHOW_SQL", "false"));
+        c.setProperty("hibernate.show_sql", setting("HIBERNATE_SHOW_SQL", "true"));
         c.setProperty("hibernate.format_sql", "true");
         c.addAnnotatedClass(User.class);
         c.addAnnotatedClass(Referral.class);

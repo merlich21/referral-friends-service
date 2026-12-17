@@ -5,7 +5,8 @@ RUN apk add --no-cache bash
 WORKDIR /app
 COPY .mvn ./.mvn
 COPY mvnw mvnw.cmd pom.xml .
-RUN chmod +x mvnw && ./mvnw dependency:resolve -B
+RUN chmod +x mvnw
+RUN ./mvnw dependency:resolve -DskipTests -B
 COPY src ./src
 RUN ./mvnw package -DskipTests -B
 
