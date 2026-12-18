@@ -82,11 +82,11 @@
 
 
 
-        <dependency>
-            <groupId>io.hypersistence</groupId>
-            <artifactId>hypersistence-utils-hibernate-63</artifactId>
-            <version>${hibernate.hypersistence.version}</version>
-        </dependency>
+<!--        <dependency>-->
+<!--            <groupId>io.hypersistence</groupId>-->
+<!--            <artifactId>hypersistence-utils-hibernate-63</artifactId>-->
+<!--            <version>${hibernate.hypersistence.version}</version>-->
+<!--        </dependency>-->
         <!-- Flyway: создаёт таблицы до старта Hibernate -->
         <dependency>
             <groupId>org.flywaydb</groupId>
@@ -160,7 +160,8 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.2.0</version>
                 <configuration>
-                    <mainClass>com.example.referrals.Main</mainClass>
+<!--                    <mainClass>com.example.referrals.Main</mainClass>-->
+                    <mainClass>ru.mephi.team5.Main</mainClass>
                 </configuration>
             </plugin>
 

@@ -17,6 +17,9 @@ public class User {
     @Column(nullable = false, length = 64)
     private String login;
 
+    @Column(nullable = false, length = 255)
+    private String passwordHash;
+
     @Column(name = "referral_code", nullable = false, unique = true, length = 8)
     private String referralCode;
 
@@ -26,8 +29,9 @@ public class User {
     protected User() {
     }
 
-    public User(String login, String referralCode) {
+    public User(String login, String passwordHash, String referralCode) {
         this.login = login;
+        this.passwordHash = passwordHash;
         this.referralCode = referralCode;
     }
 
@@ -37,6 +41,10 @@ public class User {
 
     public String getLogin() {
         return login;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
     }
 
     public String getReferralCode() {

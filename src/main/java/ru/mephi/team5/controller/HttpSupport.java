@@ -1,6 +1,7 @@
 package ru.mephi.team5.controller;
 
 import ru.mephi.team5.ApiError;
+import ru.mephi.team5.service.JwtService;
 import ru.mephi.team5.service.UserService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -11,8 +12,10 @@ import java.io.IOException;
 /**
  * Общие HTTP-утилиты: JSON, заголовок тестовой идентификации и ответы.
  */
-final class HttpSupport {
+public final class HttpSupport {
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final String USER_ID_ATTRIBUTE = "X-User-Id";
+    private final String ReferralCodeAttribute = "referralCode";
 
     private HttpSupport() {
     }
@@ -43,16 +46,31 @@ final class HttpSupport {
         return node.get(field).asLong();
     }
 
+    public static long authenticate(HttpExchange x) {
+        String auth = x.getRequestHeaders().getFirst("Authorization");
+        if (auth == null || auth.isBlank())
+            throw new ApiError(401, "Authorization header is required");
+        if (!auth.startsWith("Bearer "))
+            throw new ApiError(401, "Authorization header must be 'Bearer <token>'");
+        String token = auth.substring("Bearer ".length()).trim();
+        if (token.isEmpty())
+            throw new ApiError(401, "Access token is empty");
+
+        long userId = JwtService.verifyAndGetUserId(token);
+
+        x.setAttribute(USER_ID_ATTRIBUTE, userId);
+
+        return userId;
+    }
+
     static long currentUser(HttpExchange x, UserService users) {
-        String header = x.getRequestHeaders().getFirst("X-User-Id");
-        if (header == null || header.isBlank()) throw new ApiError(401, "X-User-Id header is required");
-        try {
-            long id = Long.parseLong(header);
-            if (!users.userExists(id)) throw new ApiError(401, "Unknown user in X-User-Id header");
-            return id;
-        } catch (NumberFormatException e) {
-            throw new ApiError(401, "Invalid X-User-Id header");
-        }
+        Object attr = x.getAttribute(USER_ID_ATTRIBUTE);
+        if (attr == null)
+            throw new ApiError(401, "Not authenticated");
+        long id = (Long) attr;
+        if (users != null && !users.userExists(id))
+            throw new ApiError(401, "User from token does not exist");
+        return id;
     }
 
     static void send(HttpExchange x, int status, Object data) throws IOException {
