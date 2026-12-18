@@ -24,7 +24,7 @@ public class UserService {
     private final UserRepository users = new UserRepository();
     private final ReferralRepository referrals = new ReferralRepository();
 
-    public Map<String, Object> register(String login, String referralCode) {
+    public Map<String, Object> register(String login, String passwordHash,  String referralCode) {
         if (login == null || login.isBlank()) throw new ApiError(400, "Field 'login' is required");
         login = login.trim();
         if (login.length() > 64) throw new ApiError(400, "login must be at most 64 characters");
@@ -38,7 +38,7 @@ public class UserService {
                     inviter = users.findByReferralCode(session, code).orElse(null);
                     if (inviter == null) throw new ApiError(400, "Unknown referral code");
                 }
-                User user = new User(login, generateCode(session));
+                User user = new User(login, passwordHash, generateCode(session));
                 users.save(session, user);
                 session.flush();
                 if (inviter != null) {
@@ -72,6 +72,12 @@ public class UserService {
     public boolean userExists(long userId) {
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             return users.findById(session, userId).isPresent();
+        }
+    }
+
+    public boolean existsByLogin(String login) {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            return users.existsByLogin(session, login);
         }
     }
 

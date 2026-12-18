@@ -18,7 +18,7 @@ public final class UserController {
     public boolean handle(HttpExchange x, String method, String path) throws IOException {
         if ("POST".equals(method) && "/api/users".equals(path)) {
             var body = HttpSupport.body(x);
-            HttpSupport.send(x, 200, users.register(HttpSupport.requiredText(body, "login"), HttpSupport.optionalText(body, "referralCode")));
+            HttpSupport.send(x, 200, users.register(HttpSupport.requiredText(body, "login"), HttpSupport.requiredText(body, "password"), HttpSupport.optionalText(body, "referralCode")));
             return true;
         }
         if ("GET".equals(method) && "/api/users/me/referral-code".equals(path)) {

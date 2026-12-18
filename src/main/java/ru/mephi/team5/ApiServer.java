@@ -1,9 +1,7 @@
 package ru.mephi.team5;
 
-import ru.mephi.team5.controller.FriendRequestController;
-import ru.mephi.team5.controller.FriendshipController;
-import ru.mephi.team5.controller.ReferralController;
-import ru.mephi.team5.controller.UserController;
+import ru.mephi.team5.controller.*;
+import ru.mephi.team5.service.AuthService;
 import ru.mephi.team5.service.FriendService;
 import ru.mephi.team5.service.ReferralService;
 import ru.mephi.team5.service.UserService;
@@ -26,6 +24,7 @@ public final class ApiServer {
     private final ReferralController referralController;
     private final FriendRequestController friendRequestController;
     private final FriendshipController friendshipController;
+    private final AuthController authController;
 
     public ApiServer(int port) throws IOException {
         UserService userService = new UserService();
@@ -38,6 +37,8 @@ public final class ApiServer {
         server = HttpServer.create(new InetSocketAddress(port), 0);
         server.createContext("/", this::handle);
         server.setExecutor(Executors.newFixedThreadPool(12));
+        AuthService authService = new AuthService();
+        authController = new AuthController(authService);
     }
 
     public void start() {
@@ -51,6 +52,11 @@ public final class ApiServer {
                 send(x, 200, Map.of("status", "ok"));
                 return;
             }
+            if (path.startsWith("/api/auth/")) {
+                if (authController.handle(x, method, path)) return;
+                throw new ApiError(404, "Endpoint not found");
+            }
+            HttpSupport.authenticate(x);
             if (userController.handle(x, method, path)) return;
             if (referralController.handle(x, method, path)) return;
             if (friendRequestController.handle(x, method, path)) return;
