@@ -13,17 +13,12 @@ import java.util.List;
  * Дружба хранится ОДНОЙ строкой на пару с упорядоченными колонками user_low &lt; user_high
  * (в схеме есть CHECK и UNIQUE). Поэтому «двусторонность» обеспечивается запросом по обеим колонкам,
  * а дубли A-B / B-A физически невозможны.
- *
- * Все методы принимают соединение вызывающего: так модуль заявок (участник 3) может создать дружбу
- * в той же транзакции, где меняет статус заявки на accepted.
- * Таблицы referrals и friend_requests здесь не затрагиваются никогда.
  */
 public final class FriendshipRepository {
 
     /**
      * Создаёт дружбу, если её ещё нет. Возвращает true, если строка добавлена, false — если уже существовала.
-     * ON CONFLICT DO NOTHING не прерывает транзакцию даже при гонке двух параллельных запросов
-     * (PostgreSQL, SQLite 3.24+).
+     * ON CONFLICT DO NOTHING не прерывает транзакцию даже при гонке двух параллельных запросов.
      */
     public boolean insertIfAbsent(Connection c, long a, long b) throws SQLException {
         String sql = "INSERT INTO friendships (user_low, user_high) VALUES (?, ?) "

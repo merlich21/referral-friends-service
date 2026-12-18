@@ -8,20 +8,6 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * HTTP-обёртка над {@link FriendshipService} для JDK HttpServer (без фреймворков и без Jackson).
- *
- * Участник 5 вызывает {@link #handle} из общего обработчика ПОСЛЕ проверки X-User-Id:
- * <pre>
- *   if (friendshipEndpoints.handle(exchange, method, path, currentUserId)) return;
- * </pre>
- * Маршруты:
- * <ul>
- *   <li>GET /api/friends — список друзей текущего пользователя, 200;</li>
- *   <li>DELETE /api/friends/{friendId} — удалить друга у обоих, 204 (повтор тоже 204).</li>
- * </ul>
- * Ошибки: {"error":"описание"} с кодом из {@link FriendshipException#status()}.
- */
 public final class FriendshipEndpoints {
     private static final Pattern DELETE_PATH = Pattern.compile("/api/friends/(\\d{1,18})");
 
