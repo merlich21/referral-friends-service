@@ -28,22 +28,29 @@ public class FriendService {
     public Map<String, Object> sendRequest(long senderId, long recipientId) {
         if (senderId == recipientId) throw new ApiError(400, "Cannot send a friend request to yourself");
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
-            User sender = users.findById(session, senderId)
-                    .orElseThrow(() -> new ApiError(401, "Unknown user in X-User-Id header"));
-            User recipient = users.findById(session, recipientId)
-                    .orElseThrow(() -> new ApiError(404, "Recipient not found"));
-            if (friendships.existsBetween(session, senderId, recipientId))
-                throw new ApiError(409, "Users are already friends");
-
-            FriendRequest pending = requests.findPendingBetween(session, senderId, recipientId).orElse(null);
-            if (pending != null) {
-                if (pending.getSender().getId().equals(senderId))
-                    return Map.of("id", pending.getId(), "status", "pending");
-                throw new ApiError(409, "An opposite pending request already exists");
-            }
-
             Transaction tx = session.beginTransaction();
             try {
+                List<Long> lockedUsers = requests.lockUsers(session, senderId, recipientId);
+                if (!lockedUsers.contains(senderId))
+                    throw new ApiError(401, "Unknown user in X-User-Id header");
+                if (!lockedUsers.contains(recipientId))
+                    throw new ApiError(404, "Recipient not found");
+
+                User sender = users.findById(session, senderId).orElseThrow();
+                User recipient = users.findById(session, recipientId).orElseThrow();
+
+                if (friendships.existsBetween(session, senderId, recipientId))
+                    throw new ApiError(409, "Users are already friends");
+
+                FriendRequest pending = requests.findPendingBetween(session, senderId, recipientId).orElse(null);
+                if (pending != null) {
+                    if (pending.getSender().getId().equals(senderId)) {
+                        tx.commit();
+                        return Map.of("id", pending.getId(), "status", "pending");
+                    }
+                    throw new ApiError(409, "An opposite pending request already exists");
+                }
+
                 FriendRequest request = new FriendRequest(sender, recipient);
                 requests.save(session, request);
                 tx.commit();
@@ -74,33 +81,30 @@ public class FriendService {
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             Transaction tx = session.beginTransaction();
             try {
-                FriendRequest request = requests.findById(session, requestId)
+                FriendRequest request = requests.findByIdForUpdate(session, requestId)
                         .orElseThrow(() -> new ApiError(404, "Request not found"));
+                FriendRequestStatus current = request.getStatus();
+                FriendRequestStatus target;
                 if ("cancel".equals(action)) {
-                    if (!request.getSender().getId().equals(userId))
-                        throw new ApiError(403, "Only sender can cancel request");
-                    if (request.getStatus() == FriendRequestStatus.CANCELLED) {
+                    FriendRequestPolicy.requireActor(userId, request.getSender().getId(),
+                            "Only sender can cancel request");
+                    target = FriendRequestPolicy.transition(current, action);
+                    if (current == target) {
                         tx.commit();
                         return Map.of("id", requestId, "status", "cancelled");
                     }
-                    if (request.getStatus() != FriendRequestStatus.PENDING)
-                        throw new ApiError(409, "Only pending requests can be cancelled");
-                    request.setStatus(FriendRequestStatus.CANCELLED);
                 } else {
-                    if (!request.getRecipient().getId().equals(userId))
-                        throw new ApiError(403, "Only recipient can decide this request");
-                    FriendRequestStatus target = "accept".equals(action)
-                            ? FriendRequestStatus.ACCEPTED : FriendRequestStatus.REJECTED;
-                    if (request.getStatus() == target) {
+                    FriendRequestPolicy.requireActor(userId, request.getRecipient().getId(),
+                            "Only recipient can decide this request");
+                    target = FriendRequestPolicy.transition(current, action);
+                    if (current == target) {
                         tx.commit();
                         return Map.of("id", requestId, "status", target.name().toLowerCase(Locale.ROOT));
                     }
-                    if (request.getStatus() != FriendRequestStatus.PENDING)
-                        throw new ApiError(409, "Request has already been decided");
-                    request.setStatus(target);
-                    if (target == FriendRequestStatus.ACCEPTED)
-                        ensureFriendship(session, request.getSender(), request.getRecipient());
                 }
+                request.setStatus(target);
+                if (target == FriendRequestStatus.ACCEPTED)
+                    ensureFriendship(session, request.getSender(), request.getRecipient());
                 tx.commit();
                 return Map.of("id", requestId, "status", request.getStatus().name().toLowerCase(Locale.ROOT));
             } catch (Exception e) {
