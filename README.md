@@ -45,7 +45,7 @@
 docker compose up -d postgres
 ```
 
-Docker Compose создаёт БД `referrals`, пользователя `referrals`, пароль `referrals`. Данные сохраняются в volume `referrals_pgdata`.
+Docker Compose создаёт БД `referrals`, пользователя `postgres`, пароль `postgres`. Данные сохраняются в volume `hackathon_referrals_pgdata`.
 
 ## Сборка и запуск приложения
 
@@ -57,8 +57,8 @@ mvn exec:java
 По умолчанию используются параметры:
 
 - JDBC URL: `jdbc:postgresql://localhost:5432/referrals`;
-- пользователь: `referrals`;
-- пароль: `referrals`;
+- пользователь: `postgres`;
+- пароль: `postgres`;
 - HTTP-порт: `8080`.
 
 Их можно изменить переменными окружения `DB_URL`, `DB_USER`, `DB_PASSWORD`, `PORT`. Например:
@@ -78,7 +78,7 @@ curl http://localhost:8080/health
 ## Структура проекта
 
 ```text
-src/main/java/com/example/referrals/
+src/main/java/ru/mephi/team5/
   Main.java                  # запуск HTTP-сервера и маршрутизация
   controller/                # HTTP-контроллеры и общие утилиты
   ApiError.java              # ошибка приложения
@@ -126,7 +126,7 @@ docker-compose.yml            # PostgreSQL 16
 - `ReferralService` — получение списка приглашённых пользователей.
 - `FriendService` — отправка, просмотр, принятие, отклонение и отмена заявок, получение списка друзей и удаление дружбы.
 
-При принятии заявки её новый статус и создание дружеской связи выполняются в одной транзакции. HTTP-контроллеры разделены по функциональным областям: `UserController`, `ReferralController`, `FriendRequestController` и `FriendshipController`. Общие операции с JSON и заголовком `X-User-Id` вынесены в `HttpSupport`.
+При принятии заявки её новый статус и создание дружеской связи выполняются в одной транзакции. HTTP-контроллеры разделены по функциональным областям: `UserController`, `ReferralController`, `FriendRequestController` и `FriendshipController`.
 
 ## JPA-сущности и связи
 
@@ -141,73 +141,67 @@ docker-compose.yml            # PostgreSQL 16
 
 ## REST API
 
-Защищённые операции принимают тестовый заголовок `X-User-Id`. Он имитирует текущего пользователя и не является настоящей аутентификацией. Регистрация и `GET /health` не требуют заголовка. Тела запросов и ответы — JSON, кроме успешного удаления друга (`204 No Content`).
+Защищённые операции принимают заголовок `Authorization: Bearer`. Он имитирует текущего пользователя и не является настоящей аутентификацией. Регистрация и `GET /health` не требуют заголовка. Тела запросов и ответы — JSON, кроме успешного удаления друга (`204 No Content`).
 
-| Метод | Маршрут | Назначение |
-|---|---|---|
-| POST | `/api/users` | Регистрация без приглашения или по коду |
-| GET | `/api/users/me/referral-code` | Получить постоянный реферальный код |
-| GET | `/api/users/me/referrals` | Список приглашённых и количество |
-| POST | `/api/friend-requests` | Отправить заявку (`recipientId`) |
-| GET | `/api/friend-requests/incoming` | Входящие ожидающие заявки |
-| GET | `/api/friend-requests/outgoing` | Исходящие заявки (дополнительно) |
+| Метод | Маршрут                            | Назначение |
+|---|------------------------------------|---|
+| POST | `/api/auth/register`               | Регистрация без приглашения или по коду |
+| GET | `/api/users/me/referral-code`      | Получить постоянный реферальный код |
+| GET | `/api/users/me/referrals`          | Список приглашённых и количество |
+| POST | `/api/friend-requests`             | Отправить заявку (`recipientId`) |
+| GET | `/api/friend-requests/incoming`    | Входящие ожидающие заявки |
+| GET | `/api/friend-requests/outgoing`    | Исходящие заявки (дополнительно) |
 | POST | `/api/friend-requests/{id}/accept` | Принять заявку |
 | POST | `/api/friend-requests/{id}/reject` | Отклонить заявку |
 | POST | `/api/friend-requests/{id}/cancel` | Отменить свою заявку (дополнительно) |
-| GET | `/api/friends` | Список друзей |
-| DELETE | `/api/friends/{friendId}` | Удалить дружбу у обоих участников |
+| GET | `/api/friends`                     | Список друзей |
+| DELETE | `/api/friends/{friendId}`          | Удалить дружбу у обоих участников |
 
 ### Примеры
 
 Регистрация:
 
 ```bash
-curl -i -X POST http://localhost:8080/api/users \
+curl -i -X POST http://localhost:8080/api/auth/register \
   -H 'Content-Type: application/json' \
-  -d '{"login":"alice"}'
+  -d '{"login":"alice", "password": "secret"}'
 ```
 
 Регистрация по реферальному коду:
 
 ```bash
-curl -i -X POST http://localhost:8080/api/users \
+curl -i -X POST http://localhost:8080/api/auth/register \
   -H 'Content-Type: application/json' \
-  -d '{"login":"bob","referralCode":"КОД_ПРИГЛАСИВШЕГО"}'
+  -d '{"login":"bob","password": "secret", "referralCode":"КОД_ПРИГЛАСИВШЕГО"}'
 ```
 
 Получение кода и списка приглашённых:
 
 ```bash
-curl -H 'X-User-Id: 1' http://localhost:8080/api/users/me/referral-code
-curl -H 'X-User-Id: 1' http://localhost:8080/api/users/me/referrals
+curl -H 'Authorization: Bearer $TOKEN' http://localhost:8080/api/users/me/referral-code
+curl -H 'Authorization: Bearer $TOKEN' http://localhost:8080/api/users/me/referrals
 ```
 
 Отправка и принятие заявки:
 
 ```bash
 curl -i -X POST http://localhost:8080/api/friend-requests \
-  -H 'X-User-Id: 1' -H 'Content-Type: application/json' -d '{"recipientId":2}'
-curl -H 'X-User-Id: 2' http://localhost:8080/api/friend-requests/incoming
-curl -i -X POST -H 'X-User-Id: 2' http://localhost:8080/api/friend-requests/1/accept
+  -H 'Authorization: Bearer $TOKEN' -H 'Content-Type: application/json' -d '{"recipientId":2}'
+curl -H 'Authorization: Bearer $TOKEN' http://localhost:8080/api/friend-requests/incoming
+curl -i -X POST -H 'Authorization: Bearer $TOKEN' http://localhost:8080/api/friend-requests/$incoming_id/accept
 ```
 
 ## Примеры запросов и ответов
 
-Все защищённые маршруты используют заголовок `X-User-Id`. Ниже приведены типовые формы JSON-ответов (идентификаторы и коды в примерах условные).
+Все защищённые маршруты используют заголовок `Authorization: Bearer`. Ниже приведены типовые формы JSON-ответов (идентификаторы и коды в примерах условные).
 
-**Регистрация** — `POST /api/users`:
-
-```json
-{ "login": "alice" }
-```
-
-Ответ `200`:
+**Регистрация** — `POST /api/auth/register`:
 
 ```json
-{ "id": 1, "login": "alice", "referralCode": "AB12CD34", "inviterId": null }
+{ "accessToken": "$TOKEN" }
 ```
 
-При регистрации по приглашению передаётся `referralCode`, а в `inviterId` возвращается ID пригласившего.
+Ответ `201`:
 
 **Реферальный код** — `GET /api/users/me/referral-code`:
 
@@ -258,14 +252,14 @@ curl -i -X POST -H 'X-User-Id: 2' http://localhost:8080/api/friend-requests/1/ac
 - Принять/отклонить может только получатель, отменить — только отправитель. Повтор того же решения идемпотентен; противоположное решение запрещено (`409`).
 - Удаление дружбы не затрагивает реферальную историю.
 
-`200` — успешная операция; `204` — друг удалён; `400` — некорректные данные; `401` — отсутствует/неизвестен `X-User-Id`; `403` — нет права; `404` — объект не найден; `409` — конфликт; `500` — внутренняя ошибка. Ошибки возвращаются как `{"error":"описание"}`.
+`200` — успешная операция; `204` — друг удалён; `400` — некорректные данные; `401` — отсутствует/неизвестен; `403` — нет права; `404` — объект не найден; `409` — конфликт; `500` — внутренняя ошибка. Ошибки возвращаются как `{"error":"описание"}`.
 
 ## SQL-схема и демонстрационные пользователи
 
 Для ручного создания таблиц выполните `src/main/resources/schema.sql` в базе `referrals`. Hibernate также создаёт/обновляет таблицы на старте. Скрипт `seed.sql` добавляет пользователей U1–U5 и запускается только на пустой БД:
 
 ```bash
-psql -h localhost -U referrals -d referrals -f src/main/resources/seed.sql
+psql -h localhost -U postgres -d referrals -f src/main/resources/seed.sql
 ```
 
 ## Интеграционные тесты
@@ -273,20 +267,21 @@ psql -h localhost -U referrals -d referrals -f src/main/resources/seed.sql
 Тесты используют отдельную PostgreSQL-базу. Создайте её:
 
 ```bash
-docker exec referral-friends-postgres createdb -U referrals referrals_test
+docker exec referral-friends-postgres createdb -U postgres referrals_test
 ```
 
-Задайте параметры тестовой БД и запустите тесты:
+Для запуска тестов используйте профиль integration из pom.xml (можно также задать собственные переменные окружения):
 
 ```bash
-TEST_DB_URL=jdbc:postgresql://localhost:5432/referrals_test TEST_DB_USER=referrals TEST_DB_PASSWORD=referrals mvn test
+mvn exec:java -Pintegration # терминал 1
+mvn test -Pintegration # терминал 2
 ```
 
-Если `TEST_DB_URL` не задан, PostgreSQL-интеграционные тесты пропускаются. Тесты проверяют регистрацию, реферальную связь, заявку, принятие, дружбу, удаление и ошибки. Для подтверждения фактического выполнения задайте `TEST_DB_URL` и проверьте отчёт Maven Surefire в `target/surefire-reports/`; успешный запуск без этой переменной не означает, что интеграционные сценарии были выполнены. В проекте описаны автоматизированные сценарии, но фактические результаты запуска зависят от окружения и доступности тестовой БД.
+Если `FRIEND_REQUEST_TEST_PORT` не задан, PostgreSQL-интеграционные тесты пропускаются. Тесты проверяют регистрацию, реферальную связь, заявку, принятие, дружбу, удаление и ошибки. Для подтверждения фактического выполнения задайте `FRIEND_REQUEST_TEST_PORT`; успешный запуск без этой переменной не означает, что интеграционные сценарии были выполнены. В проекте описаны автоматизированные сценарии, но фактические результаты запуска зависят от окружения и доступности тестовой БД.
 
 ## Важно для разработки
 
-`X-User-Id` — только упрощённая тестовая идентификация. Для реального использования потребуется полноценная аутентификация. Для промышленного управления схемой рекомендуется добавить миграции (например, Flyway) и не полагаться только на `hbm2ddl.auto=update`.
+Для промышленного управления схемой рекомендуется добавить миграции (например, Flyway) и не полагаться только на `hbm2ddl.auto=update`.
 
 
 ## HTTP Controller Layer
@@ -297,7 +292,7 @@ HTTP-обработка вынесена из `ApiServer` в пакет `control
 - `ReferralController` — просмотр приглашённых пользователей;
 - `FriendRequestController` — отправка, просмотр, принятие, отклонение и отмена заявок;
 - `FriendshipController` — список друзей и удаление дружбы;
-- `HttpSupport` — общие операции чтения JSON, проверки `X-User-Id` и отправки HTTP-ответов.
+- `HttpSupport` — общие операции чтения JSON, проверки и отправки HTTP-ответов.
 
 `ApiServer` в `Main.java` создаёт сервисы и контроллеры, передаёт запрос подходящему контроллеру и централизованно преобразует `ApiError` в HTTP-ответ. Контроллеры не обращаются к Hibernate или репозиториям напрямую: они вызывают только сервисы.
 
