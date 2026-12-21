@@ -13,7 +13,7 @@
 Структура пакетов:
 
 ```text
-com.example.referrals/
+ru.mephi.team5/
   Main.java
   ApiError.java
   HibernateUtil.java
@@ -36,7 +36,7 @@ com.example.referrals/
 
 ## Repository layer (слой доступа к данным)
 
-Пакет `com.example.referrals.repository` содержит репозитории:
+Пакет `ru.mephi.team5.repository` содержит репозитории:
 
 - `UserRepository` — поиск пользователей, проверка уникальности логина и реферального кода, сохранение.
 - `ReferralRepository` — сохранение реферальных связей и получение приглашённых.
@@ -49,7 +49,7 @@ com.example.referrals/
 
 # Referral & Friends Service
 
-Автономный REST backend на Java 17 без Spring Boot и других комплексных серверных фреймворков. HTTP-сервер построен на JDK `HttpServer`, работа с реляционной БД — через **Hibernate ORM 6 (JPA)**, СУБД — PostgreSQL, JSON — Jackson.
+Автономный REST backend на Java 17 без Spring Boot и других комплексных серверных фреймворков. HTTP-сервер построен на JDK `HttpServer`, работа с реляционной БД — через **Hibernate ORM 6 (JPA)**, СУБД — PostgreSQL.
 
 ## Требования
 
@@ -66,7 +66,7 @@ com.example.referrals/
 docker compose up -d postgres
 ```
 
-Docker Compose создаёт БД `referrals`, пользователя `referrals`, пароль `referrals`. Данные сохраняются в volume `referrals_pgdata`.
+Docker Compose создаёт БД `referrals`, пользователя `postgres`, пароль `postgres`. Данные сохраняются в volume `hackathon_referrals_pgdata`.
 
 ## Сборка и запуск приложения
 
@@ -84,8 +84,8 @@ docker compose up -d
 По умолчанию используются параметры:
 
 - JDBC URL: `jdbc:postgresql://localhost:5432/referrals`;
-- пользователь: `referrals`;
-- пароль: `referrals`;
+- пользователь: `postgres`;
+- пароль: `postgres`;
 - HTTP-порт: `8080`.
 
 Их можно изменить переменными окружения `DB_URL`, `DB_USER`, `DB_PASSWORD`, `PORT`. Например:
@@ -105,7 +105,7 @@ curl http://localhost:8080/health
 ## Структура проекта
 
 ```text
-src/main/java/com/example/referrals/
+src/main/java/ru/mephi/team5/
   Main.java                  # запуск HTTP-сервера и маршрутизация
   controller/                # HTTP-контроллеры и общие утилиты
   ApiError.java              # ошибка приложения
@@ -203,7 +203,7 @@ curl -i -X POST -H 'X-User-Id: 2' http://localhost:8080/api/friend-requests/1/ac
 Для ручного создания таблиц выполните `src/main/resources/schema.sql` в базе `referrals`. Hibernate также создаёт/обновляет таблицы на старте. Скрипт `seed.sql` добавляет пользователей U1–U5 и запускается только на пустой БД:
 
 ```bash
-psql -h localhost -U referrals -d referrals -f src/main/resources/seed.sql
+psql -h localhost -U postgres -d referrals -f src/main/resources/seed.sql
 ```
 
 ## Интеграционные тесты
