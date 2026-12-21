@@ -75,6 +75,12 @@ mvn clean test
 mvn exec:java
 ```
 
+Запуск всего проекта в контейнерах:
+
+```bash
+docker compose up -d
+```
+
 По умолчанию используются параметры:
 
 - JDBC URL: `jdbc:postgresql://localhost:5432/referrals`;
@@ -205,13 +211,14 @@ psql -h localhost -U referrals -d referrals -f src/main/resources/seed.sql
 Тесты используют отдельную PostgreSQL-базу. Создайте её:
 
 ```bash
-docker exec referral-friends-postgres createdb -U referrals referrals_test
+docker exec referral-friends-postgres createdb -U postgres referrals_test
 ```
 
-Задайте параметры тестовой БД и запустите тесты:
+Для запуска тестов используйте профиль integration из pom.xml (можно также задать собственные переменные окружения):
 
 ```bash
-TEST_DB_URL=jdbc:postgresql://localhost:5432/referrals_test TEST_DB_USER=referrals TEST_DB_PASSWORD=referrals mvn test
+mvn exec:java -Pintegration # терминал 1
+mvn test -Pintegration # терминал 2
 ```
 
 Если `TEST_DB_URL` не задан, PostgreSQL-интеграционные тесты пропускаются. Тесты проверяют регистрацию, реферальную связь, заявку, принятие, дружбу, удаление и ошибки.

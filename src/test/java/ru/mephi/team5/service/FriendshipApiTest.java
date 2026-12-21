@@ -32,7 +32,10 @@ class FriendshipApiTest {
     private static final String REQUESTS = "/api/friend-requests";
     private static final String FRIENDS = "/api/friends";
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final HttpClient HTTP = HttpClient.newHttpClient();
+//    private static final HttpClient HTTP = HttpClient.newHttpClient();
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+        .version(HttpClient.Version.HTTP_1_1)
+        .build();
     private final String base = "http://127.0.0.1:" + System.getenv("FRIEND_REQUEST_TEST_PORT");
     private Connection db;
 
@@ -146,8 +149,12 @@ class FriendshipApiTest {
 
         var first = HTTP.sendAsync(delete(a, friendPath(b)), HttpResponse.BodyHandlers.ofString());
         var second = HTTP.sendAsync(delete(b, friendPath(a)), HttpResponse.BodyHandlers.ofString());
-        assertEquals(204, first.join().statusCode());
-        assertEquals(204, second.join().statusCode());
+    //        assertEquals(204, first.join().statusCode());
+    //        assertEquals(204, second.join().statusCode());
+        var firstReply = first.join();
+        var secondReply = second.join();
+        assertEquals(204, firstReply.statusCode(), firstReply.body());
+        assertEquals(204, secondReply.statusCode(), secondReply.body());
         assertEquals(0, friendshipCount(a, b));
     }
 

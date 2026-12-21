@@ -27,7 +27,10 @@ import static org.junit.jupiter.api.Assertions.*;
 class FriendRequestApiTest {
     private static final String REQUESTS = "/api/friend-requests";
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final HttpClient HTTP = HttpClient.newHttpClient();
+//    private static final HttpClient HTTP = HttpClient.newHttpClient();
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+        .version(HttpClient.Version.HTTP_1_1)
+        .build();
     private final String base = "http://127.0.0.1:" + System.getenv("FRIEND_REQUEST_TEST_PORT");
     private Connection db;
     private Actor sender;
