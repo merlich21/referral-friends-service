@@ -79,24 +79,48 @@ curl http://localhost:8080/health
 
 ```text
 src/main/java/ru/mephi/team5/
-  Main.java                  # запуск HTTP-сервера и маршрутизация
-  controller/                # HTTP-контроллеры и общие утилиты
-  ApiError.java              # ошибка приложения
-  service/                   # бизнес-логика
-  repository/                # доступ к данным
+  Main.java                  # запуск HTTP-сервера
   HibernateUtil.java         # настройка Hibernate и SessionFactory
+  ApiServer.java
+  ApiError.java              # ошибка приложения
+  controller/                # HTTP-контроллеры и общие утилиты
+    AuthController.java
+    FriendRequestController.java
+    FriendshipController.java
+    HttpSupport.java
+    ReferralController.java
+    UserController.java
+  service/                   # бизнес-логика
+    AuthService.java
+    FriendRequestPolicy.java
+    FriendService.java
+    JwtService.java
+    ReferralService.java
+    UserService.java
+  repository/                # доступ к данным
+    FriendRequestRepository.java
+    FriendshipRepository.java
+    ReferralRepository.java
+    UserRepository.java
   entity/
     User.java                # пользователь
     Referral.java            # связь пригласивший -> приглашённый
     FriendRequest.java       # заявка в друзья
     FriendRequestStatus.java # статусы заявки
     Friendship.java          # двусторонняя дружба (одна нормализованная пара)
+  security/
+    PasswordHasher.java
 src/main/resources/
   schema.sql                 # SQL-схема PostgreSQL с дополнительными ограничениями
   seed.sql                   # необязательные демонстрационные пользователи U1–U5
-src/test/java/.../ApiIntegrationTest.java # HTTP-интеграционные тесты
-pom.xml                      # Maven-зависимости и сборка
+src/test/java/mephi/team5/
+  controller/*
+  service/*
+curl.sh
 docker-compose.yml            # PostgreSQL 16
+Dockerfile
+pom.xml                      # Maven-зависимости и сборка
+README.MD
 ```
 
 ## Архитектура
