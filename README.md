@@ -79,48 +79,48 @@ curl http://localhost:8080/health
 
 ```text
 src/main/java/ru/mephi/team5/
-  Main.java                  # запуск HTTP-сервера
-  HibernateUtil.java         # настройка Hibernate и SessionFactory
-  ApiServer.java
-  ApiError.java              # ошибка приложения
-  controller/                # HTTP-контроллеры и общие утилиты
-    AuthController.java
-    FriendRequestController.java
-    FriendshipController.java
-    HttpSupport.java
-    ReferralController.java
-    UserController.java
-  service/                   # бизнес-логика
-    AuthService.java
-    FriendRequestPolicy.java
-    FriendService.java
-    JwtService.java
-    ReferralService.java
-    UserService.java
-  repository/                # доступ к данным
-    FriendRequestRepository.java
-    FriendshipRepository.java
-    ReferralRepository.java
-    UserRepository.java
-  entity/
-    User.java                # пользователь
-    Referral.java            # связь пригласивший -> приглашённый
-    FriendRequest.java       # заявка в друзья
-    FriendRequestStatus.java # статусы заявки
-    Friendship.java          # двусторонняя дружба (одна нормализованная пара)
+  Main.java                         # запуск HTTP-сервера
+  HibernateUtil.java                # настройка Hibernate и SessionFactory
+  ApiServer.java                    # создаёт сервисы и контроллеры, передаёт запрос подходящему контроллеру и централизованно преобразует `ApiError` в HTTP-ответ
+  ApiError.java                     # ошибка приложения
+  controller/                       # HTTP-контроллеры и общие утилиты
+    AuthController.java                 # аутентификация пользователей
+    FriendRequestController.java        # отправка, просмотр, принятие, отклонение и отмена заявок
+    FriendshipController.java           # список друзей и удаление дружбы
+    HttpSupport.java                    # общие операции чтения JSON, проверки и отправки HTTP-ответов
+    ReferralController.java             # просмотр приглашённых пользователей
+    UserController.java                 # регистрация и получение реферального кода текущего пользователя
+  service/                          # бизнес-логика
+    AuthService.java                    # сервис авторизации
+    FriendRequestPolicy.java            # принятие, отклонение и отмена заявок в друзья
+    FriendService.java                  # отправка, просмотр, принятие, отклонение и отмена заявок, получение списка друзей и удаление дружбы
+    JwtService.java                     # сервис JWT
+    ReferralService.java                # получение списка приглашённых пользователей
+    UserService.java                    # регистрация, генерация уникального реферального кода и получение кода пользователя
+  repository/                       # доступ к данным:
+    FriendRequestRepository.java    
+    FriendshipRepository.java      
+    ReferralRepository.java         
+    UserRepository.java             
+  entity/                           # сущности:
+    User.java                           # пользователь
+    Referral.java                       # связь пригласивший -> приглашённый
+    FriendRequest.java                  # заявка в друзья
+    FriendRequestStatus.java            # статусы заявки
+    Friendship.java                     # двусторонняя дружба (одна нормализованная пара)
   security/
-    PasswordHasher.java
+    PasswordHasher.java             # шифрование пароля
 src/main/resources/
-  schema.sql                 # SQL-схема PostgreSQL с дополнительными ограничениями
-  seed.sql                   # необязательные демонстрационные пользователи U1–U5
-src/test/java/mephi/team5/
+  schema.sql                        # SQL-схема PostgreSQL с дополнительными ограничениями
+  seed.sql                          # необязательные демонстрационные пользователи U1–U5
+src/test/java/mephi/team5/          # тесты
   controller/*
   service/*
-curl.sh
-docker-compose.yml            # PostgreSQL 16
-Dockerfile
-pom.xml                      # Maven-зависимости и сборка
-README.MD
+curl.sh                             # Примеры HTTP-запросов и ответов, позволяющие воспроизвести обязательные сценарии из технического задания
+docker-compose.yml                  # PostgreSQL 16 (запуск приложения и БД в отдельных контейнерах)
+Dockerfile                          # Dockerfile для сервиса
+pom.xml                             # Maven-зависимости и сборка
+README.MD                           # Описание проекта
 ```
 
 ## Архитектура
