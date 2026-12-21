@@ -104,13 +104,22 @@ docker-compose.yml            # PostgreSQL 16
 Обработка запроса разделена на четыре уровня: HTTP-контроллеры принимают и проверяют запросы, сервисы выполняют бизнес-правила, репозитории работают с Hibernate `Session`, а Hibernate сохраняет сущности в PostgreSQL. Контроллеры не обращаются к БД напрямую.
 
 ```text
-HTTP / JSON → ApiServer → Controller → Service → Repository
+                                 HTTP / JSON
                                       ↓
-                               Hibernate / JPA
+                                  ApiServer
                                       ↓
-                                 PostgreSQL
+                                  Controller
+                                      ↓
+                                   Service
+                                      ↓ 
+                                  Repository
+                                      ↓
+                                 Hibernate / JPA
+                                      ↓
+                                  PostgreSQL
 ```
 
+![img.png](img.png)
 В проекте реализованы **три сервиса**:
 
 - `UserService` — регистрация, генерация уникального реферального кода и получение кода пользователя.
@@ -120,6 +129,8 @@ HTTP / JSON → ApiServer → Controller → Service → Repository
 При принятии заявки её новый статус и создание дружеской связи выполняются в одной транзакции. HTTP-контроллеры разделены по функциональным областям: `UserController`, `ReferralController`, `FriendRequestController` и `FriendshipController`. Общие операции с JSON и заголовком `X-User-Id` вынесены в `HttpSupport`.
 
 ## JPA-сущности и связи
+
+![img_1.png](img_1.png)
 
 - `User` — таблица `users`. Один пользователь имеет уникальный ID, логин и постоянный реферальный код.
 - `Referral` — таблица `referrals`. `invitedUser` — `@OneToOne` и первичный ключ записи: приглашённый может иметь только одного пригласившего. `inviterUser` — `@ManyToOne`: один пользователь может пригласить много людей.
