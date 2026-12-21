@@ -1,53 +1,32 @@
-## Слои приложения: HTTP, Service и Repository
-
-Бизнес-логика разделена на три сервиса:
-
-- `UserService` — регистрация пользователя, генерация уникального реферального кода и получение кода пользователя.
-- `ReferralService` — получение списка приглашённых пользователей.
-- `FriendService` — отправка, просмотр, принятие, отклонение и отмена заявок, получение списка друзей и удаление дружбы. Создание дружбы при принятии заявки выполняется в той же транзакции.
-
-`Main.java` запускает HTTP-сервер и связывает контроллеры с сервисами. Контроллеры принимают HTTP-запросы, читают JSON, проверяют заголовок `X-User-Id` и формируют ответы. Исключение `ApiError` переносит ожидаемый HTTP-статус из бизнес-слоя в HTTP-слой.
-
-Сервисы управляют Hibernate `Session` и транзакциями. Репозитории выполняют операции чтения и записи, получая `Session` от сервиса. При принятии заявки её статус и создание дружбы сохраняются в одной транзакции.
-
-Структура пакетов:
-
-```text
-com.example.referrals/
-  Main.java
-  ApiError.java
-  HibernateUtil.java
-  service/
-    UserService.java
-    ReferralService.java
-    FriendService.java
-  repository/
-    UserRepository.java
-    ReferralRepository.java
-    FriendRequestRepository.java
-    FriendshipRepository.java
-  entity/
-    User.java
-    Referral.java
-    FriendRequest.java
-    FriendRequestStatus.java
-    Friendship.java
-```
-
-## Repository layer (слой доступа к данным)
-
-Пакет `com.example.referrals.repository` содержит репозитории:
-
-- `UserRepository` — поиск пользователей, проверка уникальности логина и реферального кода, сохранение.
-- `ReferralRepository` — сохранение реферальных связей и получение приглашённых.
-- `FriendRequestRepository` — сохранение и поиск заявок, получение входящих и исходящих заявок.
-- `FriendshipRepository` — проверка существования дружбы, сохранение, получение списка и удаление связи.
-
-Репозитории получают Hibernate `Session` параметром и не управляют транзакциями.
-Транзакцию открывает вызывающий прикладной код. Это позволяет нескольким операциям
-(например, созданию пользователя и реферальной записи) выполняться атомарно в одной транзакции.
+<div align="center">
 
 # Referral & Friends Service
+
+**REST API для реферальной программы и управления дружбой между пользователями**
+
+`Java 17` · `PostgreSQL 16` · `Hibernate ORM 6` · `Maven` · `Docker`
+
+</div>
+
+---
+
+## Содержание
+
+- [О проекте](#referral--friends-service)
+- [Требования](#требования)
+- [Запуск PostgreSQL](#запуск-postgresql)
+- [Сборка и запуск приложения](#сборка-и-запуск-приложения)
+- [Структура проекта](#структура-проекта)
+- [Архитектура](#архитектура)
+- [Модель данных](#jpa-сущности-и-связи)
+- [REST API](#rest-api)
+- [Примеры запросов и ответов](#примеры-запросов-и-ответов)
+- [Правила и HTTP-коды](#правила-и-http-коды)
+- [SQL и тестовые данные](#sql-схема-и-демонстрационные-пользователи)
+- [Интеграционные тесты](#интеграционные-тесты)
+- [Ограничения](#важно-для-разработки)
+
+---
 
 Автономный REST backend на Java 17 без Spring Boot и других комплексных серверных фреймворков. HTTP-сервер построен на JDK `HttpServer`, работа с реляционной БД — через **Hibernate ORM 6 (JPA)**, СУБД — PostgreSQL, JSON — Jackson.
 
@@ -73,12 +52,6 @@ Docker Compose создаёт БД `referrals`, пользователя `referr
 ```bash
 mvn clean test
 mvn exec:java
-```
-
-Запуск всего проекта в контейнерах:
-
-```bash
-docker compose up -d
 ```
 
 По умолчанию используются параметры:
@@ -125,6 +98,26 @@ src/test/java/.../ApiIntegrationTest.java # HTTP-интеграционные т
 pom.xml                      # Maven-зависимости и сборка
 docker-compose.yml            # PostgreSQL 16
 ```
+
+## Архитектура
+
+Обработка запроса разделена на четыре уровня: HTTP-контроллеры принимают и проверяют запросы, сервисы выполняют бизнес-правила, репозитории работают с Hibernate `Session`, а Hibernate сохраняет сущности в PostgreSQL. Контроллеры не обращаются к БД напрямую.
+
+```text
+HTTP / JSON → ApiServer → Controller → Service → Repository
+                                      ↓
+                               Hibernate / JPA
+                                      ↓
+                                 PostgreSQL
+```
+
+В проекте реализованы **три сервиса**:
+
+- `UserService` — регистрация, генерация уникального реферального кода и получение кода пользователя.
+- `ReferralService` — получение списка приглашённых пользователей.
+- `FriendService` — отправка, просмотр, принятие, отклонение и отмена заявок, получение списка друзей и удаление дружбы.
+
+При принятии заявки её новый статус и создание дружеской связи выполняются в одной транзакции. HTTP-контроллеры разделены по функциональным областям: `UserController`, `ReferralController`, `FriendRequestController` и `FriendshipController`. Общие операции с JSON и заголовком `X-User-Id` вынесены в `HttpSupport`.
 
 ## JPA-сущности и связи
 
@@ -187,6 +180,64 @@ curl -H 'X-User-Id: 2' http://localhost:8080/api/friend-requests/incoming
 curl -i -X POST -H 'X-User-Id: 2' http://localhost:8080/api/friend-requests/1/accept
 ```
 
+## Примеры запросов и ответов
+
+Все защищённые маршруты используют заголовок `X-User-Id`. Ниже приведены типовые формы JSON-ответов (идентификаторы и коды в примерах условные).
+
+**Регистрация** — `POST /api/users`:
+
+```json
+{ "login": "alice" }
+```
+
+Ответ `200`:
+
+```json
+{ "id": 1, "login": "alice", "referralCode": "AB12CD34", "inviterId": null }
+```
+
+При регистрации по приглашению передаётся `referralCode`, а в `inviterId` возвращается ID пригласившего.
+
+**Реферальный код** — `GET /api/users/me/referral-code`:
+
+```json
+{ "referralCode": "AB12CD34" }
+```
+
+**Приглашённые пользователи** — `GET /api/users/me/referrals`:
+
+```json
+{ "count": 1, "users": [{ "id": 2, "login": "bob" }] }
+```
+
+**Заявка в друзья** — `POST /api/friend-requests` с телом `{"recipientId":2}`:
+
+```json
+{ "id": 1, "status": "pending" }
+```
+
+**Входящие / исходящие заявки** — `GET /api/friend-requests/incoming` или `/outgoing`:
+
+```json
+{ "requests": [{ "id": 1, "senderId": 1, "status": "pending" }] }
+```
+
+Для исходящих заявок вместо `senderId` возвращается `recipientId`.
+
+**Принятие заявки** — `POST /api/friend-requests/1/accept`:
+
+```json
+{ "id": 1, "status": "accepted" }
+```
+
+**Список друзей** — `GET /api/friends`:
+
+```json
+{ "friends": [{ "id": 2, "login": "bob" }] }
+```
+
+**Удаление друга** — `DELETE /api/friends/2`: успешный ответ `204 No Content`, без тела.
+
 ## Правила и HTTP-коды
 
 - Логины уникальны без учёта регистра; повторная регистрация возвращает `409`.
@@ -211,17 +262,16 @@ psql -h localhost -U referrals -d referrals -f src/main/resources/seed.sql
 Тесты используют отдельную PostgreSQL-базу. Создайте её:
 
 ```bash
-docker exec referral-friends-postgres createdb -U postgres referrals_test
+docker exec referral-friends-postgres createdb -U referrals referrals_test
 ```
 
-Для запуска тестов используйте профиль integration из pom.xml (можно также задать собственные переменные окружения):
+Задайте параметры тестовой БД и запустите тесты:
 
 ```bash
-mvn exec:java -Pintegration # терминал 1
-mvn test -Pintegration # терминал 2
+TEST_DB_URL=jdbc:postgresql://localhost:5432/referrals_test TEST_DB_USER=referrals TEST_DB_PASSWORD=referrals mvn test
 ```
 
-Если `TEST_DB_URL` не задан, PostgreSQL-интеграционные тесты пропускаются. Тесты проверяют регистрацию, реферальную связь, заявку, принятие, дружбу, удаление и ошибки.
+Если `TEST_DB_URL` не задан, PostgreSQL-интеграционные тесты пропускаются. Тесты проверяют регистрацию, реферальную связь, заявку, принятие, дружбу, удаление и ошибки. Для подтверждения фактического выполнения задайте `TEST_DB_URL` и проверьте отчёт Maven Surefire в `target/surefire-reports/`; успешный запуск без этой переменной не означает, что интеграционные сценарии были выполнены. В проекте описаны автоматизированные сценарии, но фактические результаты запуска зависят от окружения и доступности тестовой БД.
 
 ## Важно для разработки
 
