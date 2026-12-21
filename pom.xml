@@ -27,6 +27,11 @@
         <postgres.version>42.7.15</postgres.version>
         <hibernate.version>7.4.18.Final</hibernate.version>
         <hibernate.hypersistence.version>3.16.1</hibernate.hypersistence.version>
+
+        <it.port>8081</it.port>
+        <it.db.url>jdbc:postgresql://localhost:5432/referrals_test</it.db.url>
+        <it.db.user>postgres</it.db.user>
+        <it.db.password>postgres</it.db.password>
     </properties>
 
     <dependencies>
@@ -196,5 +201,39 @@
 
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>integration</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <environmentVariables>
+                                <FRIEND_REQUEST_TEST_PORT>${it.port}</FRIEND_REQUEST_TEST_PORT>
+                                <TEST_DB_URL>${it.db.url}</TEST_DB_URL>
+                                <TEST_DB_USER>${it.db.user}</TEST_DB_USER>
+                                <TEST_DB_PASSWORD>${it.db.password}</TEST_DB_PASSWORD>
+                            </environmentVariables>
+                        </configuration>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <configuration>
+                            <systemProperties>
+                                <systemProperty><key>DB_URL</key><value>${it.db.url}</value></systemProperty>
+                                <systemProperty><key>DB_USER</key><value>${it.db.user}</value></systemProperty>
+                                <systemProperty><key>DB_PASSWORD</key><value>${it.db.password}</value></systemProperty>
+                                <systemProperty><key>PORT</key><value>${it.port}</value></systemProperty>
+                            </systemProperties>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 
 </project>
